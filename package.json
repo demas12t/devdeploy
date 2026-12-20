@@ -1,0 +1,26 @@
+{
+  "name": "devdeploy",
+  "version": "1.0.0",
+  "description": "DevDeploy — Automated Multi-Stage Docker & CI/CD Pipeline Hub (SkillMe DevOps Internship)",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "keywords": [
+    "devops",
+    "docker",
+    "express",
+    "nodejs",
+    "cicd",
+    "skillme"
+  ],
+  "author": "El Adj Malick Adrien Sosthène DIOUF",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}
