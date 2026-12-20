@@ -1,0 +1,30 @@
+# Version control
+.git
+.gitignore
+
+# Local dependencies (installed cleanly inside container)
+node_modules
+
+# Environment & local secrets
+.env
+.env.*
+
+# Documentation & editor files
+README.md
+*.md
+.vscode
+.idea
+.DS_Store
+Thumbs.db
+
+# Logs & test artifacts
+logs
+*.log
+npm-debug.log*
+coverage
+
+# Docker files themselves
+Dockerfile
+Dockerfile.*
+.dockerignore
+docker-compose*.yml
