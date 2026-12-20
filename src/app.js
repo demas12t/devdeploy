@@ -1,5 +1,6 @@
 'use strict';
 
+const path = require('path');
 const express = require('express');
 const requestLogger = require('./middleware/requestLogger');
 const securityHeaders = require('./middleware/securityHeaders');
@@ -15,6 +16,7 @@ function createApp() {
   app.use(securityHeaders);
   app.use(requestLogger);
   app.use(express.json({ limit: '64kb' }));
+  app.use('/assets', express.static(path.join(__dirname, 'public')));
 
   app.use('/', indexRouter);
   app.use('/notes', notesRouter);

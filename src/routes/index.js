@@ -1,10 +1,12 @@
 'use strict';
 
+const path = require('path');
 const express = require('express');
 const config = require('../config/env');
 const notesStore = require('../data/notesStore');
 
 const router = express.Router();
+const DASHBOARD_PATH = path.join(__dirname, '..', 'public', 'index.html');
 
 function buildWelcomePayload() {
   const stats = notesStore.getStats();
@@ -38,7 +40,16 @@ function buildWelcomePayload() {
 }
 
 router.get('/', (req, res) => {
-  res.json(buildWelcomePayload());
+  const acceptHeader = (req.get('accept') || '').toLowerCase();
+  const wantsHtml =
+    req.query.format !== 'json' &&
+    acceptHeader.includes('text/html');
+
+  if (wantsHtml) {
+    return res.sendFile(DASHBOARD_PATH);
+  }
+
+  return res.json(buildWelcomePayload());
 });
 
 module.exports = {

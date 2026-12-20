@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DevDeploy — Docker & CI/CD Pipeline Hub</title>
+  <link rel="stylesheet" href="/assets/styles.css" />
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-cyan" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-emerald" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+            <path d="M2 17l10 5 10-5"></path>
+            <path d="M2 12l10 5 10-5"></path>
+          </svg>
+        </div>
+        <div>
+          <span class="brand-name">DevDeploy</span>
+          <span class="brand-tag">v1.0.0 · Week 1</span>
+        </div>
+      </div>
+
+      <nav class="topbar-actions" aria-label="Quick API Links">
+        <a class="nav-chip" href="/?format=json" target="_blank" rel="noopener">GET / (JSON)</a>
+        <a class="nav-chip" href="/notes" target="_blank" rel="noopener">GET /notes</a>
+        <a class="nav-chip" href="/health" target="_blank" rel="noopener">GET /health</a>
+        <div id="health-pill" class="status-pill status-loading" title="Live /health probe">
+          <span class="status-dot"></span>
+          <span id="health-pill-text">Probing /health...</span>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow">
+          <span class="eyebrow-badge">SKILLME DEVOPS INTERNSHIP</span>
+          <span class="eyebrow-sep">·</span>
+          <span>CONTAINERIZED EXPRESS SERVICE</span>
+        </div>
+        <h1>Automated Multi-Stage Docker &amp; CI/CD Pipeline Hub</h1>
+        <p id="welcome-message" class="hero-subtitle">
+          Welcome to DevDeploy — a clean, containerized notes API built for reproducible deployments, observability, and zero-downtime delivery.
+        </p>
+
+        <div class="roadmap-strip" aria-label="4-Week Internship Roadmap">
+          <div class="roadmap-item active">
+            <span class="step-num">W1</span>
+            <div>
+              <strong>Git &amp; Dockerfile</strong>
+              <small>Active Milestone</small>
+            </div>
+          </div>
+          <div class="roadmap-item">
+            <span class="step-num">W2</span>
+            <div>
+              <strong>Compose &amp; Postgres</strong>
+              <small>Upcoming</small>
+            </div>
+          </div>
+          <div class="roadmap-item">
+            <span class="step-num">W3</span>
+            <div>
+              <strong>CI &amp; Multi-Stage</strong>
+              <small>Upcoming</small>
+            </div>
+          </div>
+          <div class="roadmap-item">
+            <span class="step-num">W4</span>
+            <div>
+              <strong>Cloud CD &amp; Probes</strong>
+              <small>Upcoming</small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="telemetry-panel" aria-label="Container Runtime Telemetry">
+        <div class="panel-header">
+          <h2>Runtime Telemetry</h2>
+          <button id="refresh-telemetry" class="btn-ghost" type="button">Refresh</button>
+        </div>
+        <div class="telemetry-grid">
+          <div class="metric-card">
+            <span class="metric-label">Container / Host</span>
+            <code id="metric-hostname" class="metric-value">--</code>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Environment</span>
+            <code id="metric-env" class="metric-value">--</code>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Node Runtime</span>
+            <code id="metric-node" class="metric-value">--</code>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Uptime</span>
+            <code id="metric-uptime" class="metric-value">--</code>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Memory RSS</span>
+            <code id="metric-memory" class="metric-value">--</code>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">In-Memory Notes</span>
+            <code id="metric-notes-count" class="metric-value">--</code>
+          </div>
+        </div>
+        <div class="telemetry-footer">
+          <span>Last probe: <strong id="metric-timestamp">--</strong></span>
+          <span class="mono-muted">0.0.0.0:8000</span>
+        </div>
+      </aside>
+    </section>
+
+    <section class="section-block" aria-labelledby="notes-heading">
+      <div class="section-header">
+        <div>
+          <h2 id="notes-heading">In-Memory DevOps Notes</h2>
+          <p class="section-desc">Live data served by <code>GET /notes</code> with real-time query &amp; category filtering.</p>
+        </div>
+        <div class="controls-bar">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input id="notes-search" type="search" placeholder="Search notes (?q=...)..." autocomplete="off" />
+          </div>
+        </div>
+      </div>
+
+      <div id="category-filters" class="filter-chips" role="tablist" aria-label="Filter notes by category">
+        <button class="chip active" data-category="" type="button">All Notes</button>
+        <button class="chip" data-category="docker" type="button">Docker</button>
+        <button class="chip" data-category="security" type="button">Security</button>
+        <button class="chip" data-category="git" type="button">Git</button>
+        <button class="chip" data-category="operations" type="button">Operations</button>
+      </div>
+
+      <div id="notes-grid" class="notes-grid" aria-live="polite">
+        <div class="empty-state">Loading notes from <code>/notes</code>...</div>
+      </div>
+    </section>
+
+    <section class="section-block" aria-labelledby="inspector-heading">
+      <div class="section-header">
+        <div>
+          <h2 id="inspector-heading">Interactive API Inspector</h2>
+          <p class="section-desc">Trigger live HTTP requests against the running server and inspect headers, latency, and JSON responses.</p>
+        </div>
+        <button id="copy-curl-btn" class="btn-secondary" type="button">Copy cURL</button>
+      </div>
+
+      <div class="inspector-shell">
+        <div class="inspector-routes">
+          <button class="route-btn active" data-endpoint="/?format=json" type="button">
+            <span class="method-badge">GET</span>
+            <span class="route-path">/?format=json</span>
+            <span class="route-hint">Welcome payload</span>
+          </button>
+          <button class="route-btn" data-endpoint="/notes" type="button">
+            <span class="method-badge">GET</span>
+            <span class="route-path">/notes</span>
+            <span class="route-hint">All memory notes</span>
+          </button>
+          <button class="route-btn" data-endpoint="/notes?category=docker" type="button">
+            <span class="method-badge">GET</span>
+            <span class="route-path">/notes?category=docker</span>
+            <span class="route-hint">Filtered notes</span>
+          </button>
+          <button class="route-btn" data-endpoint="/notes/1" type="button">
+            <span class="method-badge">GET</span>
+            <span class="route-path">/notes/1</span>
+            <span class="route-hint">Single note</span>
+          </button>
+          <button class="route-btn" data-endpoint="/health" type="button">
+            <span class="method-badge">GET</span>
+            <span class="route-path">/health</span>
+            <span class="route-hint">Liveness probe</span>
+          </button>
+          <button class="route-btn" data-endpoint="/nonexistent" type="button">
+            <span class="method-badge method-warn">GET</span>
+            <span class="route-path">/nonexistent</span>
+            <span class="route-hint">404 error format</span>
+          </button>
+        </div>
+
+        <div class="inspector-output">
+          <div class="output-meta">
+            <div class="output-meta-left">
+              <span id="inspector-status" class="http-badge">200 OK</span>
+              <code id="inspector-url">GET /?format=json</code>
+            </div>
+            <div class="output-meta-right">
+              <span>Latency: <strong id="inspector-latency">-- ms</strong></span>
+              <span>Req ID: <code id="inspector-reqid">--</code></span>
+            </div>
+          </div>
+          <pre id="inspector-json" class="json-viewer">Loading response...</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>DevDeploy · Built by <strong>El Adj Malick Adrien Sosthène DIOUF</strong></span>
+      <span>SkillMe DevOps Internship · Week 1</span>
+    </div>
+  </footer>
+
+  <script src="/assets/app.js" defer></script>
+</body>
+</html>
