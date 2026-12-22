@@ -65,7 +65,7 @@ devdeploy/
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/<YOUR_GITHUB_USERNAME>/devdeploy.git
+git clone https://github.com/demas12t/devdeploy.git
 cd devdeploy
 ```
 
