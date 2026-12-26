@@ -1,0 +1,50 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: devdeploy-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-devdeploy}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in your local .env file}
+      POSTGRES_DB: ${POSTGRES_DB:-devdeploy}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-devdeploy} -d ${POSTGRES_DB:-devdeploy}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    networks:
+      - devdeploy-net
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: devdeploy:latest
+    container_name: devdeploy-app
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 8000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-devdeploy}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in your local .env file}@db:5432/${POSTGRES_DB:-devdeploy}
+      DB_MAX_RETRIES: ${DB_MAX_RETRIES:-10}
+      DB_RETRY_DELAY_MS: ${DB_RETRY_DELAY_MS:-2000}
+      SEED_SAMPLE_NOTES: ${SEED_SAMPLE_NOTES:-true}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - devdeploy-net
+
+volumes:
+  postgres_data:
+    name: devdeploy_postgres_data
+
+networks:
+  devdeploy-net:
+    driver: bridge
