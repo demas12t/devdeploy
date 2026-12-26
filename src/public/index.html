@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DevDeploy — Docker & CI/CD Pipeline Hub</title>
+  <title>DevDeploy — Docker Compose &amp; PostgreSQL Pipeline Hub</title>
   <link rel="stylesheet" href="/assets/styles.css" />
 </head>
 <body>
@@ -23,7 +23,7 @@
         </div>
         <div>
           <span class="brand-name">DevDeploy</span>
-          <span class="brand-tag">v1.0.0 · Week 1</span>
+          <span class="brand-tag">v1.1.0 · Week 2</span>
         </div>
       </div>
 
@@ -31,6 +31,10 @@
         <a class="nav-chip" href="/?format=json" target="_blank" rel="noopener">GET / (JSON)</a>
         <a class="nav-chip" href="/notes" target="_blank" rel="noopener">GET /notes</a>
         <a class="nav-chip" href="/health" target="_blank" rel="noopener">GET /health</a>
+        <div id="storage-pill" class="storage-pill" title="Active database storage backend">
+          <span class="storage-dot"></span>
+          <span id="storage-pill-text">DB: ...</span>
+        </div>
         <div id="health-pill" class="status-pill status-loading" title="Live /health probe">
           <span class="status-dot"></span>
           <span id="health-pill-text">Probing /health...</span>
@@ -45,26 +49,26 @@
         <div class="eyebrow">
           <span class="eyebrow-badge">SKILLME DEVOPS INTERNSHIP</span>
           <span class="eyebrow-sep">·</span>
-          <span>CONTAINERIZED EXPRESS SERVICE</span>
+          <span>DOCKER COMPOSE + POSTGRESQL STACK</span>
         </div>
         <h1>Automated Multi-Stage Docker &amp; CI/CD Pipeline Hub</h1>
         <p id="welcome-message" class="hero-subtitle">
-          Welcome to DevDeploy — a clean, containerized notes API built for reproducible deployments, observability, and zero-downtime delivery.
+          Welcome to DevDeploy — multi-container Express &amp; PostgreSQL notes hub with named-volume persistence, healthchecks, and startup retry resilience.
         </p>
 
         <div class="roadmap-strip" aria-label="4-Week Internship Roadmap">
-          <div class="roadmap-item active">
+          <div class="roadmap-item completed">
             <span class="step-num">W1</span>
             <div>
               <strong>Git &amp; Dockerfile</strong>
-              <small>Active Milestone</small>
+              <small>Completed &#10003;</small>
             </div>
           </div>
-          <div class="roadmap-item">
+          <div class="roadmap-item active">
             <span class="step-num">W2</span>
             <div>
               <strong>Compose &amp; Postgres</strong>
-              <small>Upcoming</small>
+              <small>Active Milestone</small>
             </div>
           </div>
           <div class="roadmap-item">
@@ -86,7 +90,7 @@
 
       <aside class="telemetry-panel" aria-label="Container Runtime Telemetry">
         <div class="panel-header">
-          <h2>Runtime Telemetry</h2>
+          <h2>Runtime &amp; DB Telemetry</h2>
           <button id="refresh-telemetry" class="btn-ghost" type="button">Refresh</button>
         </div>
         <div class="telemetry-grid">
@@ -95,8 +99,8 @@
             <code id="metric-hostname" class="metric-value">--</code>
           </div>
           <div class="metric-card">
-            <span class="metric-label">Environment</span>
-            <code id="metric-env" class="metric-value">--</code>
+            <span class="metric-label">Storage Engine</span>
+            <code id="metric-storage" class="metric-value">--</code>
           </div>
           <div class="metric-card">
             <span class="metric-label">Node Runtime</span>
@@ -111,13 +115,13 @@
             <code id="metric-memory" class="metric-value">--</code>
           </div>
           <div class="metric-card">
-            <span class="metric-label">In-Memory Notes</span>
+            <span class="metric-label">Persisted Notes</span>
             <code id="metric-notes-count" class="metric-value">--</code>
           </div>
         </div>
         <div class="telemetry-footer">
           <span>Last probe: <strong id="metric-timestamp">--</strong></span>
-          <span class="mono-muted">0.0.0.0:8000</span>
+          <span class="mono-muted">app:8000 &harr; db:5432</span>
         </div>
       </aside>
     </section>
@@ -125,8 +129,10 @@
     <section class="section-block" aria-labelledby="notes-heading">
       <div class="section-header">
         <div>
-          <h2 id="notes-heading">In-Memory DevOps Notes</h2>
-          <p class="section-desc">Live data served by <code>GET /notes</code> with real-time query &amp; category filtering.</p>
+          <h2 id="notes-heading">Persisted DevOps Notes</h2>
+          <p class="section-desc">
+            Backed by <code id="storage-inline">postgresql</code> via <code>GET /notes</code> &amp; <code>POST /notes</code> — data survives <code>docker compose down</code> &amp; <code>up</code>.
+          </p>
         </div>
         <div class="controls-bar">
           <div class="search-box">
@@ -139,11 +145,37 @@
         </div>
       </div>
 
+      <form id="note-form" class="composer-card" novalidate>
+        <div class="composer-header">
+          <span class="composer-title">+ Create Persistent Note</span>
+          <span class="composer-badge">POST /notes</span>
+        </div>
+        <div class="composer-grid">
+          <input id="note-title" type="text" maxlength="160" placeholder="Note title (e.g. Verified Volume Persistence)" />
+          <select id="note-category" aria-label="Note category">
+            <option value="compose">compose</option>
+            <option value="postgres">postgres</option>
+            <option value="docker">docker</option>
+            <option value="security">security</option>
+            <option value="operations">operations</option>
+            <option value="git">git</option>
+            <option value="devops">devops</option>
+          </select>
+          <input id="note-tags" type="text" placeholder="Tags (comma-separated: compose, volume)" />
+        </div>
+        <div class="composer-bottom">
+          <textarea id="note-content" rows="2" placeholder="Write your DevOps note content (saved directly to PostgreSQL)..."></textarea>
+          <button id="note-submit-btn" class="btn-primary" type="submit">Save to DB</button>
+        </div>
+        <div id="form-feedback" class="form-feedback" role="status" aria-live="polite"></div>
+      </form>
+
       <div id="category-filters" class="filter-chips" role="tablist" aria-label="Filter notes by category">
         <button class="chip active" data-category="" type="button">All Notes</button>
         <button class="chip" data-category="docker" type="button">Docker</button>
+        <button class="chip" data-category="compose" type="button">Compose</button>
+        <button class="chip" data-category="postgres" type="button">Postgres</button>
         <button class="chip" data-category="security" type="button">Security</button>
-        <button class="chip" data-category="git" type="button">Git</button>
         <button class="chip" data-category="operations" type="button">Operations</button>
       </div>
 
@@ -156,42 +188,42 @@
       <div class="section-header">
         <div>
           <h2 id="inspector-heading">Interactive API Inspector</h2>
-          <p class="section-desc">Trigger live HTTP requests against the running server and inspect headers, latency, and JSON responses.</p>
+          <p class="section-desc">Execute live <code>GET</code> and <code>POST</code> requests against the running Compose stack and inspect status, latency, and JSON responses.</p>
         </div>
         <button id="copy-curl-btn" class="btn-secondary" type="button">Copy cURL</button>
       </div>
 
       <div class="inspector-shell">
         <div class="inspector-routes">
-          <button class="route-btn active" data-endpoint="/?format=json" type="button">
-            <span class="method-badge">GET</span>
-            <span class="route-path">/?format=json</span>
-            <span class="route-hint">Welcome payload</span>
-          </button>
-          <button class="route-btn" data-endpoint="/notes" type="button">
-            <span class="method-badge">GET</span>
-            <span class="route-path">/notes</span>
-            <span class="route-hint">All memory notes</span>
-          </button>
-          <button class="route-btn" data-endpoint="/notes?category=docker" type="button">
-            <span class="method-badge">GET</span>
-            <span class="route-path">/notes?category=docker</span>
-            <span class="route-hint">Filtered notes</span>
-          </button>
-          <button class="route-btn" data-endpoint="/notes/1" type="button">
-            <span class="method-badge">GET</span>
-            <span class="route-path">/notes/1</span>
-            <span class="route-hint">Single note</span>
-          </button>
-          <button class="route-btn" data-endpoint="/health" type="button">
+          <button class="route-btn active" data-method="GET" data-endpoint="/health" type="button">
             <span class="method-badge">GET</span>
             <span class="route-path">/health</span>
-            <span class="route-hint">Liveness probe</span>
+            <span class="route-hint">App &amp; PostgreSQL probe</span>
           </button>
-          <button class="route-btn" data-endpoint="/nonexistent" type="button">
-            <span class="method-badge method-warn">GET</span>
-            <span class="route-path">/nonexistent</span>
-            <span class="route-hint">404 error format</span>
+          <button class="route-btn" data-method="GET" data-endpoint="/notes" type="button">
+            <span class="method-badge">GET</span>
+            <span class="route-path">/notes</span>
+            <span class="route-hint">All persisted notes</span>
+          </button>
+          <button class="route-btn" data-method="POST" data-endpoint="/notes" data-mode="valid" type="button">
+            <span class="method-badge method-post">POST</span>
+            <span class="route-path">/notes</span>
+            <span class="route-hint">Create sample DB note (201)</span>
+          </button>
+          <button class="route-btn" data-method="POST" data-endpoint="/notes" data-mode="invalid" type="button">
+            <span class="method-badge method-warn">POST</span>
+            <span class="route-path">/notes (empty)</span>
+            <span class="route-hint">Validation error (400)</span>
+          </button>
+          <button class="route-btn" data-method="GET" data-endpoint="/?format=json" type="button">
+            <span class="method-badge">GET</span>
+            <span class="route-path">/?format=json</span>
+            <span class="route-hint">Welcome &amp; runtime JSON</span>
+          </button>
+          <button class="route-btn" data-method="GET" data-endpoint="/notes/1" type="button">
+            <span class="method-badge">GET</span>
+            <span class="route-path">/notes/1</span>
+            <span class="route-hint">Single note lookup</span>
           </button>
         </div>
 
@@ -199,7 +231,7 @@
           <div class="output-meta">
             <div class="output-meta-left">
               <span id="inspector-status" class="http-badge">200 OK</span>
-              <code id="inspector-url">GET /?format=json</code>
+              <code id="inspector-url">GET /health</code>
             </div>
             <div class="output-meta-right">
               <span>Latency: <strong id="inspector-latency">-- ms</strong></span>
@@ -215,7 +247,7 @@
   <footer class="footer">
     <div class="container footer-inner">
       <span>DevDeploy · Built by <strong>El Adj Malick Adrien Sosthène DIOUF</strong></span>
-      <span>SkillMe DevOps Internship · Week 1</span>
+      <span>SkillMe DevOps Internship · Week 2 (Docker Compose + PostgreSQL)</span>
     </div>
   </footer>
 

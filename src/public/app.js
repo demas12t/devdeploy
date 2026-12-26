@@ -4,21 +4,32 @@
   const state = {
     category: '',
     query: '',
-    activeEndpoint: '/?format=json',
+    activeMethod: 'GET',
+    activeEndpoint: '/health',
+    activeBody: null,
   };
 
   const els = {
     healthPill: document.getElementById('health-pill'),
     healthPillText: document.getElementById('health-pill-text'),
+    storagePillText: document.getElementById('storage-pill-text'),
+    storageInline: document.getElementById('storage-inline'),
     welcomeMessage: document.getElementById('welcome-message'),
     metricHostname: document.getElementById('metric-hostname'),
-    metricEnv: document.getElementById('metric-env'),
+    metricStorage: document.getElementById('metric-storage'),
     metricNode: document.getElementById('metric-node'),
     metricUptime: document.getElementById('metric-uptime'),
     metricMemory: document.getElementById('metric-memory'),
     metricNotesCount: document.getElementById('metric-notes-count'),
     metricTimestamp: document.getElementById('metric-timestamp'),
     refreshTelemetry: document.getElementById('refresh-telemetry'),
+    noteForm: document.getElementById('note-form'),
+    noteTitle: document.getElementById('note-title'),
+    noteCategory: document.getElementById('note-category'),
+    noteTags: document.getElementById('note-tags'),
+    noteContent: document.getElementById('note-content'),
+    noteSubmitBtn: document.getElementById('note-submit-btn'),
+    formFeedback: document.getElementById('form-feedback'),
     notesSearch: document.getElementById('notes-search'),
     categoryFilters: document.getElementById('category-filters'),
     notesGrid: document.getElementById('notes-grid'),
@@ -71,6 +82,11 @@
     return `${hrs}h ${mins % 60}m`;
   }
 
+  function setFeedback(text, type) {
+    els.formFeedback.textContent = text;
+    els.formFeedback.className = `form-feedback ${type || ''}`.trim();
+  }
+
   async function loadTelemetry() {
     try {
       const [healthRes, rootRes] = await Promise.all([
@@ -80,6 +96,11 @@
 
       const health = await healthRes.json();
       const root = await rootRes.json();
+      const dbEngine = (health.database && health.database.engine) || health.storage || 'in-memory';
+      const dbLatency =
+        health.database && typeof health.database.latencyMs === 'number'
+          ? ` (${health.database.latencyMs} ms)`
+          : '';
 
       if (healthRes.ok && health.status === 'ok') {
         els.healthPill.className = 'status-pill status-ok';
@@ -89,9 +110,12 @@
         els.healthPillText.textContent = 'HEALTH: DEGRADED';
       }
 
+      els.storagePillText.textContent =
+        dbEngine === 'postgresql' ? 'DB: PostgreSQL' : 'DB: In-Memory';
+      els.storageInline.textContent = dbEngine;
       els.welcomeMessage.textContent = root.message || els.welcomeMessage.textContent;
       els.metricHostname.textContent = health.hostname || '--';
-      els.metricEnv.textContent = health.environment || '--';
+      els.metricStorage.textContent = `${dbEngine}${dbLatency}`;
       els.metricNode.textContent = (root.runtime && root.runtime.nodeVersion) || '--';
       els.metricUptime.textContent = formatUptime(health.uptimeSeconds || 0);
       els.metricMemory.textContent = health.memoryMB ? `${health.memoryMB.rss} MB` : '--';
@@ -118,7 +142,7 @@
 
       if (!data.notes || data.notes.length === 0) {
         els.notesGrid.innerHTML =
-          '<div class="empty-state">No notes match the current filter. Try clearing the search query.</div>';
+          '<div class="empty-state">No notes match the current filter. Create one above or clear your search!</div>';
         return;
       }
 
@@ -129,7 +153,10 @@
             <div>
               <div class="note-top">
                 <span class="note-id">#${String(note.id).padStart(2, '0')}</span>
-                <span class="cat-badge cat-${escapeHtml(note.category)}">${escapeHtml(note.category)}</span>
+                <div class="note-top-right">
+                  <span class="cat-badge cat-${escapeHtml(note.category)}">${escapeHtml(note.category)}</span>
+                  <button class="note-delete-btn" data-delete-id="${note.id}" type="button" title="Delete note #${note.id}">&times;</button>
+                </div>
               </div>
               <h3 class="note-title">${escapeHtml(note.title)}</h3>
               <p class="note-content">${escapeHtml(note.content)}</p>
@@ -142,10 +169,26 @@
         )
         .join('');
 
+      els.notesGrid.querySelectorAll('.note-delete-btn').forEach((btn) => {
+        btn.addEventListener('click', async (event) => {
+          event.stopPropagation();
+          const id = btn.getAttribute('data-delete-id');
+          try {
+            const delRes = await fetch(`/notes/${id}`, { method: 'DELETE' });
+            if (delRes.ok) {
+              setFeedback(`Deleted note #${id} from database.`, 'ok');
+              await Promise.all([loadNotes(), loadTelemetry()]);
+            }
+          } catch (_err) {
+            setFeedback(`Failed to delete note #${id}.`, 'err');
+          }
+        });
+      });
+
       els.notesGrid.querySelectorAll('.note-card').forEach((card) => {
         card.addEventListener('click', () => {
           const id = card.getAttribute('data-note-id');
-          inspectEndpoint(`/notes/${id}`);
+          inspectEndpoint('GET', `/notes/${id}`, null, null);
           document.getElementById('inspector-heading').scrollIntoView({ behavior: 'smooth' });
         });
       });
@@ -155,17 +198,30 @@
     }
   }
 
-  async function inspectEndpoint(endpoint) {
+  async function inspectEndpoint(method, endpoint, bodyObj, activeBtn) {
+    state.activeMethod = method;
     state.activeEndpoint = endpoint;
+    state.activeBody = bodyObj;
+
     els.routeButtons.forEach((btn) => {
-      btn.classList.toggle('active', btn.getAttribute('data-endpoint') === endpoint);
+      btn.classList.toggle('active', activeBtn ? btn === activeBtn : false);
     });
 
-    els.inspectorUrl.textContent = `GET ${endpoint}`;
+    els.inspectorUrl.textContent = `${method} ${endpoint}`;
     const start = performance.now();
 
     try {
-      const res = await fetch(endpoint, { headers: { Accept: 'application/json' } });
+      const fetchOpts = {
+        method,
+        headers: { Accept: 'application/json' },
+      };
+
+      if (bodyObj !== null) {
+        fetchOpts.headers['Content-Type'] = 'application/json';
+        fetchOpts.body = JSON.stringify(bodyObj);
+      }
+
+      const res = await fetch(endpoint, fetchOpts);
       const elapsed = (performance.now() - start).toFixed(1);
       const reqId = res.headers.get('X-Request-Id') || '--';
       const payload = await res.json();
@@ -175,12 +231,70 @@
       els.inspectorLatency.textContent = `${elapsed} ms`;
       els.inspectorReqId.textContent = reqId;
       els.inspectorJson.innerHTML = highlightJson(payload);
+
+      if (method === 'POST' && res.ok) {
+        await Promise.all([loadNotes(), loadTelemetry()]);
+      }
     } catch (err) {
       els.inspectorStatus.textContent = 'NETWORK ERR';
       els.inspectorStatus.className = 'http-badge http-error';
       els.inspectorJson.textContent = err.message;
     }
   }
+
+  // Note creation form
+  els.noteForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const title = els.noteTitle.value.trim();
+    const content = els.noteContent.value.trim();
+    const category = els.noteCategory.value;
+    const tags = els.noteTags.value
+      .split(',')
+      .map((t) => t.trim())
+      .filter(Boolean);
+
+    if (!content) {
+      setFeedback('Please enter note content before saving.', 'err');
+      els.noteContent.focus();
+      return;
+    }
+
+    els.noteSubmitBtn.disabled = true;
+    setFeedback('Persisting note...', '');
+
+    try {
+      const payload = { content, category, tags };
+      if (title) payload.title = title;
+
+      const res = await fetch('/notes', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        setFeedback(`Error ${res.status}: ${data.message || 'Validation failed'}`, 'err');
+        return;
+      }
+
+      els.noteTitle.value = '';
+      els.noteContent.value = '';
+      els.noteTags.value = '';
+      setFeedback(
+        `Note #${data.note.id} persisted to ${data.storage} successfully!`,
+        'ok'
+      );
+      await Promise.all([loadNotes(), loadTelemetry()]);
+    } catch (_err) {
+      setFeedback('Network error while saving note.', 'err');
+    } finally {
+      els.noteSubmitBtn.disabled = false;
+    }
+  });
 
   // Event bindings
   els.refreshTelemetry.addEventListener('click', loadTelemetry);
@@ -206,13 +320,34 @@
 
   els.routeButtons.forEach((btn) => {
     btn.addEventListener('click', () => {
-      inspectEndpoint(btn.getAttribute('data-endpoint'));
+      const method = btn.getAttribute('data-method') || 'GET';
+      const endpoint = btn.getAttribute('data-endpoint');
+      const mode = btn.getAttribute('data-mode');
+
+      let bodyObj = null;
+      if (method === 'POST' && mode === 'valid') {
+        bodyObj = {
+          title: 'Compose Volume Persistence Check',
+          content: `Persisted via Interactive API Inspector at ${new Date().toISOString()}`,
+          category: 'compose',
+          tags: ['docker-compose', 'postgres', 'verified'],
+        };
+      } else if (method === 'POST' && mode === 'invalid') {
+        bodyObj = { content: '' };
+      }
+
+      inspectEndpoint(method, endpoint, bodyObj, btn);
     });
   });
 
   els.copyCurlBtn.addEventListener('click', async () => {
     const origin = window.location.origin;
-    const cmd = `curl -s -H "Accept: application/json" "${origin}${state.activeEndpoint}"`;
+    let cmd = `curl -s -H "Accept: application/json" "${origin}${state.activeEndpoint}"`;
+    if (state.activeMethod === 'POST') {
+      const bodyJson = JSON.stringify(state.activeBody || { title: 'My Note', content: 'Saved in PostgreSQL' });
+      cmd = `curl -s -X POST "${origin}${state.activeEndpoint}" -H "Content-Type: application/json" -d '${bodyJson}'`;
+    }
+
     try {
       await navigator.clipboard.writeText(cmd);
       const prev = els.copyCurlBtn.textContent;
@@ -228,6 +363,6 @@
   // Initial load + periodic health refresh
   loadTelemetry();
   loadNotes();
-  inspectEndpoint('/?format=json');
+  inspectEndpoint('GET', '/health', null, els.routeButtons[0]);
   setInterval(loadTelemetry, 5000);
 })();
