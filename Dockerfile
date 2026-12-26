@@ -1,10 +1,10 @@
-# Week 1 — Lean Alpine production image (Stretch Goal: slim base image)
+# Lean Alpine production image (supports standalone & Docker Compose)
 FROM node:20-alpine
 
 LABEL org.opencontainers.image.title="DevDeploy" \
-      org.opencontainers.image.description="Automated Multi-Stage Docker & CI/CD Pipeline Hub — SkillMe Week 1" \
+      org.opencontainers.image.description="Automated Multi-Stage Docker & CI/CD Pipeline Hub — SkillMe Week 2" \
       org.opencontainers.image.authors="El Adj Malick Adrien Sosthène DIOUF" \
-      org.opencontainers.image.version="1.0.0"
+      org.opencontainers.image.version="1.1.0"
 
 # Runtime configuration
 ENV NODE_ENV=production \

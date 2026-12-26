@@ -1,6 +1,6 @@
 {
   "name": "devdeploy",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "DevDeploy — Automated Multi-Stage Docker & CI/CD Pipeline Hub (SkillMe DevOps Internship)",
   "main": "src/server.js",
   "scripts": {
@@ -21,6 +21,8 @@
     "node": ">=20.0.0"
   },
   "dependencies": {
-    "express": "^4.21.2"
+    "dotenv": "^18.0.10",
+    "express": "^4.21.2",
+    "pg": "^8.23.1"
   }
 }
